@@ -2,12 +2,11 @@
 .gpsIcon{display:block;object-fit:cover;pointer-events:none;border-radius:22%}
 html:not(.gpsReady) body{visibility:hidden!important}
 html:not(.gpsLive) *,html:not(.gpsLive) *:before,html:not(.gpsLive) *:after{animation-play-state:paused!important}
-#gpsStatus{position:fixed;top:14%;left:50%;transform:translateX(-50%);padding:9px 15px;white-space:nowrap;font:600 14px/1.2 system-ui,sans-serif;box-shadow:0 4px 18px #0003;background:#0f233bea;color:white;border-radius:20px;pointer-events:none;z-index:2147483647}
-#gpsStatus[hidden]{display:none!important}
+button:active{filter:brightness(.87)}
 </style><script>
 (function(){
  const sdk=window.mraid,root=document.documentElement,url='https://play.google.com/store/apps/details?id=com.streetview.gps.launcher';
- let ready=!sdk,view=!sdk,live=false,boot=false,dom=false,last=0,count=0,opened=0,action=null,settle=0,notice;
+ let ready=!sdk,view=!sdk,live=false,boot=false,dom=false,last=0,count=0,opened=0,action=null,settle=0;
  function sync(){
   const on=dom&&ready&&view&&!document.hidden;
   if(on===live)return;
@@ -21,13 +20,12 @@ html:not(.gpsLive) *,html:not(.gpsLive) *:before,html:not(.gpsLive) *:after{anim
  function check(){try{if(sdk&&sdk.getState()!=='loading'){ready=true;view=sdk.getState()!=='hidden'&&(!sdk.isViewable||!!sdk.isViewable())}}catch(e){}sync()}
  window.gpsBoot=function(f){action=f;if(boot)f()};
  window.gpsIsLive=()=>live;
- window.gpsNotice=function(t){const el=document.getElementById('gpsStatus');el.textContent=t;el.hidden=false;clearTimeout(notice);notice=setTimeout(()=>el.hidden=true,1100)};
  window.gpsExit=function(e){
   if(e)e.preventDefault();
   const now=Date.now();
   if(!live||now-last>800||now-opened<850)return;
-  if(count<2){window.gpsNotice('Tap again to open Google Play');return}
-  opened=now;window.gpsNotice('Opening Google Play…');
+  if(count<2)return;
+  opened=now;
   if(window.mraid&&typeof mraid.open==='function')mraid.open(url);
   else window.open(url,'_blank','noopener');
  };
@@ -274,4 +272,4 @@ html:not(.gpsLive) *,html:not(.gpsLive) *:before,html:not(.gpsLive) *:after{anim
 
 <script>
   document.querySelector('[data-playable-cta]').addEventListener('click',gpsExit);
-  </script><div id="gpsStatus" hidden role="status"></div></body></html>
+  </script></body></html>
