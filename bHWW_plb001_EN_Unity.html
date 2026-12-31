@@ -600,5 +600,49 @@ window.__adapter_init = function () {
   })
 };
 
- document.addEventListener("DOMContentLoaded",function(){__unityBoot(function(){window.__adapter_resource__=window.hwwData;window.__adapter_js__={};for(const [k,v] of Object.entries(window.hwwData))if(k.endsWith('.js'))window.__adapter_js__[k]=v;window.__adapter_init()})},{once:true});
+ document.addEventListener("DOMContentLoaded",function(){__unityBoot(function(){(function(){
+ if(!/Android/i.test(navigator.userAgent))return;
+ const screenCanvas=document.getElementById("GameCanvas");
+ if(!screenCanvas)return;
+ const native=screenCanvas.getContext.bind(screenCanvas);
+ let gl;
+ screenCanvas.getContext=function(type,options){
+  if(gl)return /^(experimental-)?webgl$/i.test(type)?gl:null;
+  if(!/^(experimental-)?webgl$/i.test(type)){
+   const result=native(type,options);
+   if(result)delete screenCanvas.getContext;
+   return result;
+  }
+  // Older Android WebViews may block the compositor on a visible WebGL 1 surface.
+  const buffer=document.createElement("canvas");
+  buffer.width=screenCanvas.width;buffer.height=screenCanvas.height;
+  const ctx=buffer.getContext(type,Object.assign({},options,{antialias:false,preserveDrawingBuffer:true}));
+  if(!ctx)return native(type,options);
+  const display=native("2d",{alpha:false,willReadFrequently:true});
+  if(!display)return native(type,options);
+  gl=ctx;
+  for(const key of ["width","height"]){
+   const prop=Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype,key);
+   Object.defineProperty(screenCanvas,key,{configurable:true,get(){return prop.get.call(this)},set(v){prop.set.call(this,v);buffer[key]=this[key]}});
+  }
+  screenCanvas.style.transform="scaleY(-1)";
+  let image,bytes;
+  const request=window.requestAnimationFrame;
+  function present(){
+   const w=buffer.width,h=buffer.height;
+   if(!w||!h||gl.isContextLost())return;
+   if(!image||w!==image.width||h!==image.height){
+    image=display.createImageData(w,h);bytes=new Uint8Array(image.data.buffer);
+   }
+   const prev=gl.getParameter(gl.FRAMEBUFFER_BINDING);
+   if(prev)gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+   gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,bytes);
+   if(prev)gl.bindFramebuffer(gl.FRAMEBUFFER,prev);
+   display.putImageData(image,0,0);
+  }
+  window.requestAnimationFrame=function(fn){return request.call(window,function(t){fn(t);present()})};
+  return gl;
+ };
+})();
+window.__adapter_resource__=window.hwwData;window.__adapter_js__={};for(const [k,v] of Object.entries(window.hwwData))if(k.endsWith('.js'))window.__adapter_js__[k]=v;window.__adapter_init()})},{once:true});
  </script></body></html>
